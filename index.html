@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Injection AI Tool</title>
+<style>
+body {
+  background: #111;
+  color: #0f0;
+  font-family: monospace;
+  padding: 20px;
+}
+input, select, button {
+  margin: 5px;
+  padding: 8px;
+}
+button {
+  background: orange;
+  border: none;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<h2 style="color:orange;">AI INJECTION TOOL</h2>
+
+<label>Material:</label>
+<select id="material">
+  <option>POM</option>
+  <option>PPS</option>
+  <option>PBT</option>
+  <option>PC</option>
+  <option>PE</option>
+</select>
+
+<br>
+
+<input id="screw" placeholder="Screw Dia (mm)">
+<input id="volume" placeholder="Shot Volume (mm3)">
+<input id="time" placeholder="Injection Time (s)">
+<input id="gate" placeholder="Gate Dia (mm)">
+<input id="runner" placeholder="Runner Dia (mm)">
+
+<br>
+
+<button onclick="calculate()">RUN AI</button>
+
+<div id="result" style="margin-top:20px;"></div>
+
+<script>
+let history = JSON.parse(localStorage.getItem("history") || "[]");
+
+const materialDB = {
+  POM: 50000,
+  PPS: 60000,
+  PBT: 45000,
+  PC: 40000,
+  PE: 30000
+};
+
+function calculate() {
+  let d = +document.getElementById("screw").value;
+  let V = +document.getElementById("volume").value;
+  let t = +document.getElementById("time").value;
+  let gate = +document.getElementById("gate").value;
+
+  if (!d || !V || !t || !gate) {
+    alert("Nhập thiếu dữ liệu");
+    return;
+  }
+
+  let area = Math.PI * d * d / 4;
+  let stroke = V / area;
+  let speed = stroke / t;
+  let flow = V / t;
+
+  let shear = (4 * flow) / (Math.PI * Math.pow(gate, 3));
+  let maxShear = materialDB[document.getElementById("material").value];
+
+  // AI learning
+  let avg = history.length
+    ? history.reduce((s, h) => s + h, 0) / history.length
+    : speed;
+
+  let aiSpeed = (speed + avg) / 2;
+
+  let note = "OK";
+
+  if (shear > maxShear) {
+    aiSpeed *= 0.85;
+    note = "Shear cao → giảm speed";
+  } else if (shear < maxShear * 0.3) {
+    aiSpeed *= 1.15;
+    note = "Shear thấp → tăng speed";
+  }
+
+  let vp = stroke * 0.95;
+
+  history.push(aiSpeed);
+  localStorage.setItem("history", JSON.stringify(history));
+
+  document.getElementById("result").innerHTML = `
+    Stroke: ${stroke.toFixed(2)} mm <br>
+    Speed hiện tại: ${speed.toFixed(2)} mm/s <br>
+    AI Speed: ${aiSpeed.toFixed(2)} mm/s <br>
+    Shear: ${shear.toFixed(0)} <br>
+    VP: ${vp.toFixed(2)} mm <br>
+    <span style="color:yellow">${note}</span>
+  `;
+}
+</script>
+
+</body>
+</html>
